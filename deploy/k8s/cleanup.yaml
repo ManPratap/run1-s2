@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: exports-cleanup
+  namespace: exports
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels: {app: cleanup}
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup
+              image: ghcr.io/example/exports:1.8.0
+              command: ["python", "-m", "exports.cleanup"]
+              envFrom:
+                - configMapRef: {name: exports-config}
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef: {name: exports-db, key: url}
+              resources:
+                limits: {memory: 128Mi}
